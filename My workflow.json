@@ -1,0 +1,558 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "whatsapp-in",
+        "options": {}
+      },
+      "id": "4322a0eb-413a-4ad5-95b6-f4dc8732b790",
+      "name": "Twilio Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        160,
+        -224
+      ],
+      "webhookId": "6ce85c6f-0dd2-4735-b353-ddeb25578b75"
+    },
+    {
+      "parameters": {
+        "functionCode": "const message = ($json.body.Body || \"\").trim();\nconst parts = message.split(/\\s+/);\n\nreturn [\n  {\n    json: {\n      raw: message,\n      command: parts[0]?.toUpperCase() || \"\",\n      args: parts.slice(1),\n      timestamp: new Date().toISOString()\n    }\n  }\n];\n"
+      },
+      "id": "1d597f41-be57-4526-92aa-ae816c62bcb4",
+      "name": "Parse Command",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        368,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "spreadsheet",
+        "title": "={{ $json.timestamp }}{{ $json.command }}{{ $json.args }}{{ $json.result }}",
+        "options": {}
+      },
+      "id": "827b10a1-bd62-4b9c-8c15-a7c15f0bbe7b",
+      "name": "Log to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        -192
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o4ywLwb6wtWZ4dRw",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Make sure your sheet has headers: timestamp, command, args, result"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.command}}",
+              "value2": "LIST"
+            }
+          ]
+        }
+      },
+      "id": "0a8893d9-eaf8-44a7-9686-135c55e7f46c",
+      "name": "If LIST",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.command}}",
+              "value2": "MOVE"
+            }
+          ]
+        }
+      },
+      "id": "e86e54bc-a331-4f55-9788-d000421fd437",
+      "name": "If MOVE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.command}}",
+              "value2": "DELETE"
+            }
+          ]
+        }
+      },
+      "id": "e0b4d257-ea0a-489b-a264-33fe75f3e0dd",
+      "name": "If DELETE",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        560,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json.command}}",
+              "value2": "SUMMARY"
+            }
+          ]
+        }
+      },
+      "id": "a7a29a6a-2ad8-49e5-8b66-a2c78cdfabde",
+      "name": "If SUMMARY",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        560,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "list",
+        "options": {}
+      },
+      "id": "f5f68e41-e4fe-4b32-a54f-201990360828",
+      "name": "List Files",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -432
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "RBHuFNdnBaBq6UC0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "update",
+        "fileId": "={{$json.args[0]}}",
+        "updateFields": {},
+        "options": {}
+      },
+      "id": "2af6a175-dc27-4ee8-8245-adddc5bdeb59",
+      "name": "Move File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -224
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "RBHuFNdnBaBq6UC0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "delete",
+        "fileId": "={{$json.args[0]}}"
+      },
+      "id": "34c43134-edbd-4b12-bcda-bb99754517ee",
+      "name": "Delete File",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 1,
+      "position": [
+        768,
+        -32
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "RBHuFNdnBaBq6UC0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "list",
+        "options": {}
+      },
+      "id": "47ba552d-5941-4ddb-a8e6-0311e8f6198e",
+      "name": "List Files for Summary",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 1,
+      "position": [
+        768,
+        176
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "RBHuFNdnBaBq6UC0",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "functionCode": "const summaryPrompt = items.map(i => i.name).join(', ');\nreturn [{ json: { prompt: \"Summarise: \" + summaryPrompt } }];"
+      },
+      "id": "f2c0dc83-9c57-4794-a56a-dcc0fb7a822b",
+      "name": "Create Summary Prompt",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        928,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "functionCode": "return [{\n  json: {\n    timestamp: $json.timestamp,\n    command: $json.command,\n    args: ($json.args || [1]).join(' '), // The fix is here\n    result: 'Success'\n  }\n}];"
+      },
+      "id": "1d3cdd8f-8d5f-4a45-b48a-ca726045d9e3",
+      "name": "Prepare Audit Log",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        -32
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1Ajl8IwknV0lNhIMo3bZ0Dnn3Cw7ezjvCXEIKecNSc1Y",
+          "mode": "list",
+          "cachedResultName": "audit_log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ajl8IwknV0lNhIMo3bZ0Dnn3Cw7ezjvCXEIKecNSc1Y/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Ajl8IwknV0lNhIMo3bZ0Dnn3Cw7ezjvCXEIKecNSc1Y/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "spreadsheetId"
+          ],
+          "schema": [
+            {
+              "id": "spreadsheetId",
+              "displayName": "spreadsheetId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "properties",
+              "displayName": "properties",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sheets",
+              "displayName": "sheets",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "spreadsheetUrl",
+              "displayName": "spreadsheetUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt",
+          "useAppend": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [
+        1568,
+        -32
+      ],
+      "id": "09ed5e95-6ec2-46bf-9697-739113346031",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "o4ywLwb6wtWZ4dRw",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "document",
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-1.5-pro-latest",
+          "mode": "list",
+          "cachedResultName": "models/gemini-1.5-pro-latest"
+        },
+        "text": "=What's in this document? https://drive.google.com/file/d/{{ $json.id }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1168,
+        192
+      ],
+      "id": "b3502e13-8a26-4783-af76-56c34e85b5d0",
+      "name": "Analyze document",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "kgaItP8Z2JLwIwzg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Twilio Webhook": {
+      "main": [
+        [
+          {
+            "node": "Parse Command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Command": {
+      "main": [
+        [
+          {
+            "node": "If LIST",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If LIST": {
+      "main": [
+        [
+          {
+            "node": "List Files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If MOVE",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If MOVE": {
+      "main": [
+        [
+          {
+            "node": "Move File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "If DELETE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If DELETE": {
+      "main": [
+        [
+          {
+            "node": "Delete File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If SUMMARY",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If SUMMARY": {
+      "main": [
+        [
+          {
+            "node": "List Files for Summary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Files for Summary": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Analyze document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Summary Prompt": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Audit Log": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Files": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Move File": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete File": {
+      "main": [
+        [
+          {
+            "node": "Prepare Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Sheet": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c7cc6c3c-818f-4e32-8d53-fbace28e86af",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "807650259855bacfdabb5b06e5eab67de205880b293e6a2d52108db2de2cd862"
+  },
+  "id": "WUCEeclb4DDfads0",
+  "tags": []
+}
